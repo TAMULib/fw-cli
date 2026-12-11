@@ -22,9 +22,13 @@ import { RestService } from './rest.service';
 
 class OkapiService extends RestService {
 
-  public login(username: string = config.get('cliFolioUser'), password: string = config.get('cliFolioPass'), doRefresh: boolean = false): Promise<any> {
+  public login(username: string = config.get('cliFolioUser'), password: string = config.get('cliFolioPass')): Promise<any> {
 
-    const loginPath = doRefresh ? config.get('cliFolioRefreshPath') : config.get('cliFolioLoginPath');
+    const expiredState = this.isExpiredToken();
+
+    const loginPath = expiredState == 1
+      ? config.get('cliFolioRefreshPath')
+      : config.get('cliFolioLoginPath');
 
     const data: any = {
       url: `${config.get('cliGatewayUrl')}${loginPath}`,
@@ -37,19 +41,19 @@ class OkapiService extends RestService {
       json: {},
     };
 
-    if (!doRefresh) {
-      cache.delete('cliFolioToken');
-      cache.delete('cliFolioAccessToken');
-      cache.delete('cliFolioRefreshToken');
-
-      data.json = { username, password };
-    } else {
+    if (expiredState == 1) {
       const refreshToken: Record<string, any> = cache.get('cliFolioRefreshToken');
 
       data.headers['Cookie'] = `folioRefreshToken=${refreshToken.folioRefreshToken}`;
       data.json = {
         tokenTransport: 'cookie',
       };
+    } else {
+      cache.delete('cliFolioToken');
+      cache.delete('cliFolioAccessToken');
+      cache.delete('cliFolioRefreshToken');
+
+      data.json = { username, password };
     }
 
     return new Promise((resolve, reject) => {
@@ -129,31 +133,18 @@ class OkapiService extends RestService {
    */
   public async autoRefresh(request: Function): Promise<any> {
 
-    return new Promise((resolve, reject) => {
-      const cliAutoRefresh = config.get('cliAutoRefresh');
-      const cliAccess = config.get('cliAccess');
+    const cliAccess = config.get('cliAccess');
+    const cliAutoRefresh = config.get('cliAutoRefresh');
 
-      if (cliAutoRefresh && cliAccess !== 'direct') {
-        const accessToken: Record<string, any> = cache.get('cliFolioAccessToken');
-        const refreshToken: Record<string, any> = cache.get('cliFolioRefreshToken');
+    if (cliAutoRefresh && cliAccess !== 'direct') {
+      const expiredState = this.isExpiredToken();
 
-        if (accessToken?.Expires) {
-          const expires = Date.parse(accessToken?.Expires);
-
-          if (!!expires && Date.now() >= expires) {
-            this.login(undefined, undefined, true)
-              .then(request(resolve, reject), (e) => {
-                reject(e);
-              })
-              .catch((e) => {
-                reject(e);
-              });
-          }
-        }
+      if (expiredState !== 0) {
+        await this.login(undefined, undefined);
       }
+    }
 
-      return request(resolve, reject);
-    });
+    return request();
   }
 
   public getUser(username: string = config.get('cliFolioUser')): Promise<any> {
@@ -245,6 +236,40 @@ class OkapiService extends RestService {
         reject(`Error: ${name} not found.`);
       }).catch(reject);
     });
+  }
+
+  /**
+   * Returns whether not token is expired when auto refresh is enabled.
+   *
+   * This always returns false when auto refresh is disabled or cliAccess is direct.
+   *
+   * @return 0 if not expired, 1 if access token is expired, and 2 if refresh token is expired or not logged in.
+   */
+  public isExpiredToken(): number {
+    const cliAutoRefresh = config.get('cliAutoRefresh');
+    const cliAccess = config.get('cliAccess');
+
+    if (cliAutoRefresh && cliAccess !== 'direct') {
+      const accessToken: Record<string, any> = cache.get('cliFolioAccessToken');
+      const refreshToken: Record<string, any> = cache.get('cliFolioRefreshToken');
+
+      if (accessToken?.Expires) {
+        const expiredAccess = Date.parse(accessToken?.Expires);
+        const expiredRefresh = Date.parse(accessToken?.Expires);
+
+        if (!!expiredAccess && Date.now() >= expiredAccess) {
+          if (!!expiredRefresh && Date.now() >= expiredRefresh) {
+            return 2;
+          }
+
+          return 1;
+        }
+      }
+
+      return 0;
+    }
+
+    return 2;
   }
 
   /**
