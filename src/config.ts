@@ -33,6 +33,7 @@ export const privateConfigFields = [
   'cliFolioUser',
   'cliGatewayUrl',
   'cliWd',
+  'cliWorkflowPrefix',
 ];
 
 /**
@@ -52,6 +53,7 @@ type Store = {
   folioPass: string,
   folioUser: string,
   gatewayUrl: string,
+  cliWorkflowPrefix: string,
 };
 
 /**
@@ -99,6 +101,10 @@ const schema: Schema<Store> = {
   cliWd: {
     type: 'string',
     default: './fw-registry',
+  },
+  cliWorkflowPrefix: {
+    type: 'string',
+    default: '/workflow/',
   },
   folioPass: {
     type: 'string',
@@ -180,13 +186,13 @@ export function sortConfig(config?: any, filterOut?: string[]): Object {
 
 /**
  * Validate if a key variable is a usable configuration key.
- * 
+ *
  * For purposes of using dynamic keys, this accepts any `string` value and forces compliance with config functions like `reset` and `delete`.
  * This should be used *specifically* with config functions that require a `keyOf Store` value, as other config functions may instead break.
- * 
+ *
  * @param key Key value to test, preferrably a `string` key.
- * 
- * @returns `true` if the value is a usable store key, in which the `key` variable can then satisfy requirements for `keyOf Store` config functions. 
+ *
+ * @returns `true` if the value is a usable store key, in which the `key` variable can then satisfy requirements for `keyOf Store` config functions.
  */
 export function isConfigKey(key: unknown): key is keyof Store {
   return typeof key == 'string';
