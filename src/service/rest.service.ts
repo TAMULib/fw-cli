@@ -139,31 +139,13 @@ export class RestService {
         });
       });
     });
-
-    return gateway.autoRefresh((resolve: (value: any) => void, reject: (reason?: any) => void) => {
-      request.put({
-        url,
-        json,
-        headers: {
-          'Content-Type': contentType,
-          'X-Okapi-Tenant': config.get('cliFolioTenant'),
-          ...this.buildAccessHeaders(),
-        }
-      }, (error: any, resp: any, body?: any) => {
-        if (resp?.statusCode >= 200 && resp?.statusCode <= 299) {
-          resolve(body);
-        } else {
-          this.serviceError('Error: Failed to PUT.', url, reject, body, error, resp, json);
-        }
-      });
-    });
   }
 
   public delete(url: string, contentType: string = 'application/json', accept: string = 'text/plain'): Promise<any> {
 
     return gateway.autoRefresh(async () => {
       return new Promise((resolve, reject) => {
-        request.get({
+        request.delete({
           url,
           headers: {
             'Content-Type': contentType,
