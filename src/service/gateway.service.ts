@@ -136,25 +136,15 @@ class OkapiService extends RestService {
     const cliAccess = config.get('cliAccess');
     const cliAutoRefresh = config.get('cliAutoRefresh');
 
-    return new Promise((resolve, reject) => {
-      if (cliAutoRefresh && cliAccess !== 'direct') {
-        const expiredState = this.isExpiredToken();
+    if (cliAutoRefresh && cliAccess !== 'direct') {
+      const expiredState = this.isExpiredToken();
 
-        if (expiredState != 0) {
-          this.login(undefined, undefined)
-            .then(request(resolve, reject), (e) => {
-              reject(e);
-            })
-            .catch((e) => {
-              reject(e);
-            });
-        }
-
-        return request(resolve, reject);
+      if (expiredState !== 0) {
+        await this.login(undefined, undefined);
       }
+    }
 
-      return request(resolve, reject);
-    });
+    return request();
   }
 
   public getUser(username: string = config.get('cliFolioUser')): Promise<any> {

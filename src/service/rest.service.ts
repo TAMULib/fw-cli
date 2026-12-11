@@ -55,46 +55,91 @@ export class RestService {
     return request(req, cb);
   }
 
-  public get(url: string, contentType: string = 'application/json'): Promise<any> {
-    return gateway.autoRefresh((resolve: (value: any) => void, reject: (reason?: any) => void) => {
-      request.get({
-        url,
-        headers: {
-          'Content-Type': contentType,
-          'X-Okapi-Tenant': config.get('cliFolioTenant'),
-          ...this.buildAccessHeaders(),
-        }
-      }, (error: any, resp?: any, body?: any) => {
-        if (resp?.statusCode >= 200 && resp?.statusCode <= 299) {
-          resolve(JSON.parse(body));
-        } else {
-          this.serviceError('Error: Failed to GET.', url, reject, body, error, resp);
-        }
+  public get(url: string, contentType = 'application/json'): Promise<any> {
+
+    return gateway.autoRefresh(async () => {
+      return new Promise((resolve, reject) => {
+        request.get({
+          url,
+          headers: {
+            'Content-Type': contentType,
+            'X-Okapi-Tenant': config.get('cliFolioTenant'),
+            ...this.buildAccessHeaders(),
+          }
+        }, (error: any, resp?: any, body?: any) => {
+          if (resp?.statusCode >= 200 && resp?.statusCode <= 299) {
+            const contentType = resp?.headers['content-type']?.toLowerCase();
+
+            resolve(
+              contentType === 'application/json' && typeof body === 'string'
+                ? JSON.parse(body)
+                : body
+            );
+          } else {
+            this.serviceError('Error: Failed to GET.', url, reject, body, error, resp);
+          }
+        });
       });
     });
   }
 
   public post(url: string, json: any, contentType: string = 'application/json'): Promise<any> {
-    return gateway.autoRefresh((resolve: (value: any) => void, reject: (reason?: any) => void) => {
-      request.post({
-        url,
-        json,
-        headers: {
-          'Content-Type': contentType,
-          'X-Okapi-Tenant': config.get('cliFolioTenant'),
-          ...this.buildAccessHeaders(),
-        }
-      }, (error: any, resp?: any, body?: any) => {
-        if (resp?.statusCode >= 200 && resp?.statusCode <= 299) {
-          resolve(body);
-        } else {
-          this.serviceError('Error: Failed to POST.', url, reject, body, error, resp, json);
-        }
+
+    return gateway.autoRefresh(async () => {
+      return new Promise((resolve, reject) => {
+        request.post({
+          url,
+          json,
+          headers: {
+            'Content-Type': contentType,
+            'X-Okapi-Tenant': config.get('cliFolioTenant'),
+            ...this.buildAccessHeaders(),
+          }
+        }, (error: any, resp?: any, body?: any) => {
+          if (resp?.statusCode >= 200 && resp?.statusCode <= 299) {
+            const contentType = resp?.headers['content-type']?.toLowerCase();
+
+            resolve(
+              contentType === 'application/json' && typeof body === 'string'
+                ? JSON.parse(body)
+                : body
+            );
+          } else {
+            this.serviceError('Error: Failed to POST.', url, reject, body, error, resp);
+          }
+        });
       });
     });
   }
 
   public put(url: string, json: any, contentType: string = 'application/json'): Promise<any> {
+
+    return gateway.autoRefresh(async () => {
+      return new Promise((resolve, reject) => {
+        request.put({
+          url,
+          json,
+          headers: {
+            'Content-Type': contentType,
+            'X-Okapi-Tenant': config.get('cliFolioTenant'),
+            ...this.buildAccessHeaders(),
+          }
+        }, (error: any, resp?: any, body?: any) => {
+          if (resp?.statusCode >= 200 && resp?.statusCode <= 299) {
+            const contentType = resp?.headers['content-type']?.toLowerCase();
+
+            resolve(
+              contentType === 'application/json' && typeof body === 'string'
+                ? JSON.parse(body)
+                : body
+            );
+          } else {
+            this.serviceError('Error: Failed to PUT.', url, reject, body, error, resp);
+          }
+        });
+      });
+    });
+
     return gateway.autoRefresh((resolve: (value: any) => void, reject: (reason?: any) => void) => {
       request.put({
         url,
@@ -115,22 +160,31 @@ export class RestService {
   }
 
   public delete(url: string, contentType: string = 'application/json', accept: string = 'text/plain'): Promise<any> {
-    return gateway.autoRefresh((resolve: (value: any) => void, reject: (reason?: any) => void) => {
-      const req = request.delete({
-        url,
-        headers: {
-          'Accept': accept,
-          'Content-Type': contentType,
-          'X-Okapi-Tenant': config.get('cliFolioTenant'),
-          ...this.buildAccessHeaders(),
-        }
-      }, (error: any, resp?: any, body?: any) => {
-        if (!!resp && resp?.statusCode >= 200 && resp?.statusCode <= 299) {
-          console.log('Delete succeeded.\n', url);
-          resolve(body);
-        } else {
-          this.serviceError('Error: Failed to DELETE.', url, reject, body, error, resp);
-        }
+
+    return gateway.autoRefresh(async () => {
+      return new Promise((resolve, reject) => {
+        request.get({
+          url,
+          headers: {
+            'Content-Type': contentType,
+            'X-Okapi-Tenant': config.get('cliFolioTenant'),
+            ...this.buildAccessHeaders(),
+          }
+        }, (error: any, resp?: any, body?: any) => {
+          if (resp?.statusCode >= 200 && resp?.statusCode <= 299) {
+            console.log('Delete succeeded.\n', url);
+
+            const contentType = resp?.headers['content-type']?.toLowerCase();
+
+            resolve(
+              contentType === 'application/json' && typeof body === 'string'
+              ? JSON.parse(body)
+              : body
+            );
+          } else {
+            this.serviceError('Error: Failed to DELETE.', url, reject, body, error, resp);
+          }
+        });
       });
     });
   }
