@@ -462,14 +462,18 @@ class WorkflowService extends RestService implements Enhancer {
     return Promise.reject(`Error: Cannot find workflow.json at ${path}.`);
   }
 
+  /**
+   * Get the access URL based on `cliAccess` and the `cliWorkflowPrefix`.
+   *
+   * @return The complete access url.
+   */
   private getAccessUrl(): string {
-    const access = config.get('cliAccess');
 
-    if (access === 'direct') {
-      return config.get('cliDirectUrl');
-    }
+    const base = config.get('cliAccess') === 'direct'
+      ? config.get('cliDirectUrl')
+      : config.get('cliGatewayUrl');
 
-    return config.get('cliGatewayUrl');
+    return base + config.get('cliWorkflowPrefix');
   }
 
 }
